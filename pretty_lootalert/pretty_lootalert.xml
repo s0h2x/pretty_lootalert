@@ -1,9 +1,4 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/..\FrameXML\UI.xsd">
-	<Script file="config.lua"/>
-	<Script file="utils.lua"/>
-	<Script file="locale.lua"/>
-	<Script file="core.lua"/>
-
 	<Button name="LootAlertButtonTemplate" parent="UIParent" toplevel="true" frameLevel="120" frameStrata="FULLSCREEN_DIALOG" hidden="true" virtual="true">
 		<Size x="276" y="96"/>
 		<Animations>

@@ -4,7 +4,6 @@ local select = select;
 local unpack = unpack;
 local next = next;
 local pairs = pairs;
-local ipairs = ipairs;
 local tonumber = tonumber;
 local tostring = tostring;
 local format = string.format;
@@ -120,9 +119,9 @@ local COPPER = COPPER_AMOUNT:gsub("%%d", "(%%d+)");
 local expectations_list = {};
 local patterns = {
 	won = {
-		[LOOT_ROLL_TYPE_NEED] = LOOT_ROLL_YOU_WON_NO_SPAM_NEED,
-		[LOOT_ROLL_TYPE_GREED] = LOOT_ROLL_YOU_WON_NO_SPAM_GREED,
-		[LOOT_ROLL_TYPE_DISENCHANT] = LOOT_ROLL_YOU_WON_NO_SPAM_DE,
+		[LOOT_ROLL_TYPE_NEED] = LOOT_ROLL_YOU_WON_NO_SPAM_NEED or LOOT_ROLL_YOU_WON,
+		[LOOT_ROLL_TYPE_GREED] = LOOT_ROLL_YOU_WON_NO_SPAM_GREED or LOOT_ROLL_YOU_WON,
+		[LOOT_ROLL_TYPE_DISENCHANT] = LOOT_ROLL_YOU_WON_NO_SPAM_DE or LOOT_ROLL_YOU_WON,
 	},
 	rolled = {
 		[LOOT_ROLL_TYPE_NEED] = LOOT_ROLL_ROLLED_NEED,
@@ -196,8 +195,9 @@ function LootAlertFrameMixIn:AdjustAnchors()
 	local previousButton;
 	for i=1, LOOTALERT_NUM_BUTTONS do
 		local button = self.alertButton[i];
+		if not button then break; end
 		button:ClearAllPoints();
-		if button and button:IsShown() then
+		if button:IsShown() then
 			if button.waitAndAnimOut:GetProgress() <= 0.74 then
 				if not previousButton or previousButton == button then
 					if DungeonCompletionAlertFrame1 and DungeonCompletionAlertFrame1:IsShown() then
@@ -299,7 +299,7 @@ function LootAlertFrame_OnEvent(self, event, ...)
 		end
 
 		if itemName then
-			local name, link, quality, iLevel, _, itemType, subType, _, _, texture = GetItemInfo(itemName);
+			local name, link, quality, iLevel, _, _, subType, _, _, texture = GetItemInfo(itemName);
 			if type(quality) == "string" then
 				quality = tonumber(quality);
 			end
@@ -330,21 +330,14 @@ function LootAlertFrame_OnEvent(self, event, ...)
 			elseif mounts then
 				toast = "mounttoast";
 			end
-			
-			if config.filter then
-				for _, ignored in ipairs(config.filter_type or {}) do
-					if tostring(itemType) == tostring(ignored) then
-						return;
-					end
-				end
-			end
-			
+
 			if link then
-				LootAlertFrameMixIn:AddAlert(name, link, quality, texture, count, config.ignore_level, label, toast, rollType, roll);
+				LootAlertFrameMixIn:AddAlert(name, link, quality, texture, count,
+					config.ignore_level, label, toast, rollType, roll);
 			end
 		end
 	end
-	
+
 	if event == "CHAT_MSG_MONEY" and config.money then
 		local currency = arg1:match(PATTERN_LOOT_MONEY);
 		if currency then
@@ -354,10 +347,10 @@ function LootAlertFrame_OnEvent(self, event, ...)
 			local money = copper + (silver * 100) + (gold * 10000);
 			local amount = GetMoneyString(money, true);
 			local moneyQuality = LE_ITEM_QUALITY_ARTIFACT;  -- This is 6
-			LootAlertFrameMixIn:AddAlert(amount, false, moneyQuality, nil, nil, true, YOU_RECEIVED_LABEL, "moneytoast", nil, nil, nil, money);
+			LootAlertFrameMixIn:AddAlert(amount, false, moneyQuality, nil, nil,
+				true, YOU_RECEIVED_LABEL, "moneytoast", nil, nil, nil, money);
 		end
 	end
-	
 	if event == "CHAT_MSG_SYSTEM" and config.recipes then
 		local skill = arg1:match(PATTERN_LEARN);
 		if skill then
@@ -366,8 +359,7 @@ function LootAlertFrame_OnEvent(self, event, ...)
 					for _, prefix in next, prefixes do
 						local recipe = prefix .. ": " .. skill;
 						local name, link, quality = GetItemInfo(recipe);
-						if not link then name, link, quality = GetItemInfo(skill); end
-						
+						if not link then name, link, quality = GetItemInfo(skill); end			
 						if link then
 							local tip = ERR_LEARN_RECIPE_S:gsub("%%s", skill);
 							quality = tonumber(quality) or 0;
@@ -384,7 +376,6 @@ function LootAlertFrame_OnEvent(self, event, ...)
 		if (GetBattlefieldWinner() == nil or BATTLEFIELD_SHUTDOWN_TIMER <= 0 or IsActiveBattlefieldArena()) then return; end
 		local honorIcon = assets.."PVPCurrency-Honor-"..playerFaction;
 		local bonusIcon = assets.."achievement_legionpvptier4";
-		
 		RequestBattlefieldScoreData();
 		for i=1, GetNumBattlefieldScores() do
 			local name, _, _, _, honorGained = GetBattlefieldScore(i);
@@ -393,7 +384,6 @@ function LootAlertFrame_OnEvent(self, event, ...)
 				break;
 			end
 		end
-		
 		local hasWon, _, winArenaAmount = GetAmountBattlefieldBonus();
 		if hasWon == false and GetBattlefieldWinner() == playerWinner then
 			LootAlertFrameMixIn:AddAlert(ARENA_POINTS, "item:43307", LE_ITEM_QUALITY_ARTIFACT, bonusIcon, winArenaAmount, true, YOU_EARNED_LABEL, "battlefieldtoast", nil, nil, TOOLTIP_ARENA_POINTS);
@@ -443,7 +433,6 @@ function LootAlertButtonTemplate_OnShow(self)
 		local isDefault = data.toast == "defaulttoast"; local isRecipe = data.toast == "recipetoast";
 		local isBattlefield = data.toast == "battlefieldtoast"; local isMoney = data.toast == "moneytoast";
 		local isLegendary = data.toast == "legendarytoast"; local isCommon = data.toast == "commontoast";
-		-- Force convert quality to number with extensive safety
 		local quality = data.quality;
 		if type(quality) == "string" then
 			quality = tonumber(quality);
@@ -453,7 +442,7 @@ function LootAlertButtonTemplate_OnShow(self)
 			print("DEBUG: Invalid quality, defaulting to 0:", quality, type(quality))
 			quality = 0;
 		end
-		data.quality = quality;  -- Store back the safe number
+		data.quality = quality;
 		local qualityColor = ITEM_QUALITY_COLORS[quality];
 		local isAverage = not isRecipe and not isMoney and not isCommon;
 		self.Count:SetText(data.count and tonumber(data.count) > 1 and data.count or "");
@@ -476,7 +465,6 @@ function LootAlertButtonTemplate_OnShow(self)
 		self.MoneyBackground:SetShown(isMoney); self.MoneyIconBorder:SetShown(isMoney);
 		self.MoneyIcon:SetShown(isMoney); self.MountToastBackground:SetShown(data.toast == "mounttoast");
 		self.PetToastBackground:SetShown(data.toast == "pettoast");
-		
 		if data.rollLink then
 			if data.rollType == LOOT_ROLL_TYPE_NEED then self.RollWonTitle:SetTexture([[Interface\Buttons\UI-GroupLoot-Dice-Up]]);
 			elseif data.rollType == LOOT_ROLL_TYPE_GREED then self.RollWonTitle:SetTexture([[Interface\Buttons\UI-GroupLoot-Coin-Up]]);
@@ -494,39 +482,31 @@ function LootAlertButtonTemplate_OnShow(self)
 		end
 
 		if qualityColor then self.ItemName:SetTextColor(qualityColor.r, qualityColor.g, qualityColor.b); end
-		
-		-- Ensure quality is used consistently as the converted number
 		if LOOT_BORDER_BY_QUALITY[quality] then 
 			self.IconBorder:SetTexCoord(unpack(LOOT_BORDER_BY_QUALITY[quality])); 
 		end
-		
 		if config.sound then
 			if isLegendary then PlaySoundFile(SOUNDKIT.UI_LEGENDARY_LOOT_TOAST);
 			elseif isCommon then PlaySoundFile(SOUNDKIT.UI_RAID_LOOT_TOAST_LESSER_ITEM_WON);
 			elseif isRecipe then PlaySoundFile(SOUNDKIT.UI_GARRISON_FOLLOWER_LEARN_TRAIT);
 			else PlaySoundFile(SOUNDKIT.UI_EPICLOOT_TOAST); end
 		end
-		
 		if config.anims then
 			if isLegendary then self.legendaryGlow.animIn:Play(); self.legendaryShine.animIn:Play();
 			elseif isRecipe then self.recipeGlow.animIn:Play(); self.recipeShine.animIn:Play();
 			else self.glow.animIn:Play(); self.shine.animIn:Play(); end
 		end
-		
 		self.hyperLink = data.link; self.tip = data.tip; self.name = data.name; self.money = data.money;
 	end
 end
 
 function LootAlertButtonTemplate_OnHide(self)
-	self:Hide();
 	self.animIn:Stop(); self.waitAndAnimOut:Stop();
-	
 	if config.anims and self.data then
 		if self.data.toast == "legendarytoast" then self.legendaryGlow.animIn:Stop(); self.legendaryShine.animIn:Stop();
 		elseif self.data.toast == "recipetoast" then self.recipeGlow.animIn:Stop(); self.recipeShine.animIn:Stop();
 		else self.glow.animIn:Stop(); self.shine.animIn:Stop(); end
 	end
-    
     if self.data then tWipe(self.data); end
 	LootAlertFrameMixIn:AdjustAnchors();
 end
@@ -568,7 +548,7 @@ anchor:Hide()
 
 local bg = anchor:CreateTexture(nil, "BACKGROUND")
 bg:SetAllPoints(true)
-bg:SetColorTexture(0.1, 0.8, 0.1, 0.5) -- Green, semi-transparent
+bg:SetTexture(0.1, 0.8, 0.1, 0.5) -- Green, semi-transparent
 
 local text = anchor:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 text:SetPoint("CENTER")
@@ -577,20 +557,16 @@ text:SetText("Move Me\n(Lock in options to hide)")
 anchor:SetScript("OnDragStart", function(self) self:StartMoving() end)
 anchor:SetScript("OnDragStop", function(self)
 	self:StopMovingOrSizing()
-	
 	local x = self:GetLeft() + (self:GetWidth() / 2) - (UIParent:GetWidth() / 2)
 	local y = self:GetTop() - (self:GetHeight() / 2) - (UIParent:GetHeight() / 2)
-	
 	x = math.floor(x + 0.5)
 	y = math.floor(y + 0.5)
-	
 	config.point_x = x
 	config.point_y = y
 	if LibStub and LibStub("AceAddon-3.0"):GetAddon("PrettyLootAlert", true) then
 		LibStub("AceAddon-3.0"):GetAddon("PrettyLootAlert").db.profile.point_x = x
 		LibStub("AceAddon-3.0"):GetAddon("PrettyLootAlert").db.profile.point_y = y
 	end
-	
 	_G.PLA_REFRESH_PANEL_NEEDED = true
 end)
 

@@ -9,8 +9,6 @@ local AceDB = LibStub("AceDB-3.0");
 local AceDBOptions = LibStub("AceDBOptions-3.0");
 local AceConfigRegistry = LibStub("AceConfigRegistry-3.0");
 
-local GetAuctionItemClasses = GetAuctionItemClasses;
-local Weapon, Armor, Container, Consumable, _, TradeGoods, Projectile, Quiver, Recipe, Gem, Misc, Quest = GetAuctionItemClasses();
 
 local PrettyLootAlert = LibStub("AceAddon-3.0"):NewAddon("PrettyLootAlert", "AceConsole-3.0");
 
@@ -25,8 +23,7 @@ local defaults = {
         -- Toast types
         money = true, recipes = true, honor = true,
         -- Filtering
-        ignore_level = true, low_level = 2, max_level = 4, filter = false,
-        filter_type = {}
+        ignore_level = true, low_level = 2, max_level = 4,
     }
 };
 
@@ -51,11 +48,7 @@ local options = {
                 header_display = { order = 1, type = "header", name = "Display" },
                 scale = { order = 2, type = "range", name = "Scale", min = 0.5, max = 2.0, step = 0.1,
                 get = function() return PrettyLootAlert.db.profile.scale end,
-                set = function(_, val)
-                print("|cff00ff00PRETTYLOOTALERT: SAVING NEW SCALE ->", val, "|r")  
-                PrettyLootAlert.db.profile.scale = val; 
-                private.config.scale = val; 
-                end,
+                set = function(_, val) PrettyLootAlert.db.profile.scale = val; private.config.scale = val; end,
                 },
                 numbuttons = { order = 3, type = "range", name = "Max Alerts", min = 1, max = 8, step = 1,
                     get = function() return PrettyLootAlert.db.profile.numbuttons end,
